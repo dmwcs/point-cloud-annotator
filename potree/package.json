@@ -1,0 +1,11 @@
+{
+  "name": "point-cloud-annotator-frontend",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "serve . -l 1234",
+    "deploy": "echo 'Use: aws s3 sync . s3://your-bucket-name'"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}

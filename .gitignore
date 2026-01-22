@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Serverless
+.serverless/
+
+# OS files
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# Environment
+.env
+
+# Assignment PDF
+*.pdf
+

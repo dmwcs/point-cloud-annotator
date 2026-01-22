@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="description" content="Point Cloud Annotator">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+	<title>My Point Cloud Annotator</title>
+
+	<link rel="stylesheet" href="../build/potree/potree.css">
+	<link rel="stylesheet" href="../libs/jquery-ui/jquery-ui.min.css">
+
+	<style>
+		#custom_sidebar {
+			position: absolute;
+			right: 0;
+			top: 0;
+			width: 350px;
+			height: 100%;
+			background: #1e1e1e;
+			color: #eee;
+			z-index: 1000;
+			display: flex;
+			flex-direction: column;
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+			box-shadow: -2px 0 10px rgba(0,0,0,0.3);
+		}
+
+		#custom_sidebar .header {
+			padding: 20px;
+			background: #2d2d2d;
+			border-bottom: 1px solid #444;
+		}
+
+		#custom_sidebar .header h1 {
+			font-size: 18px;
+			color: #e94560;
+			margin: 0 0 5px 0;
+		}
+
+		#custom_sidebar .header p {
+			font-size: 12px;
+			color: #888;
+			margin: 0;
+		}
+
+		#custom_sidebar .instructions {
+			padding: 15px 20px;
+			background: rgba(233, 69, 96, 0.1);
+			border-bottom: 1px solid #444;
+			font-size: 13px;
+			color: #aaa;
+		}
+
+		#custom_sidebar .instructions strong {
+			color: #e94560;
+		}
+
+		#annotation_form {
+			padding: 20px;
+			border-bottom: 1px solid #444;
+			display: none;
+		}
+
+		#annotation_form.active {
+			display: block;
+		}
+
+		#annotation_form h3 {
+			font-size: 14px;
+			color: #888;
+			margin: 0 0 12px 0;
+			text-transform: uppercase;
+		}
+
+		.form-group {
+			margin-bottom: 12px;
+		}
+
+		.form-group label {
+			display: block;
+			font-size: 12px;
+			color: #aaa;
+			margin-bottom: 6px;
+		}
+
+		.form-group textarea {
+			width: 100%;
+			padding: 10px;
+			background: #2d2d2d;
+			border: 1px solid #444;
+			border-radius: 4px;
+			color: #eee;
+			font-size: 14px;
+			resize: vertical;
+			min-height: 80px;
+			font-family: inherit;
+			box-sizing: border-box;
+		}
+
+		.form-group textarea:focus {
+			outline: none;
+			border-color: #e94560;
+		}
+
+		.position-info {
+			font-family: monospace;
+			font-size: 11px;
+			color: #4ecca3;
+			background: #2d2d2d;
+			padding: 8px;
+			border-radius: 4px;
+		}
+
+		.char-count {
+			font-size: 11px;
+			color: #666;
+			text-align: right;
+		}
+
+		.char-count.warning {
+			color: #e94560;
+		}
+
+		.btn-row {
+			display: flex;
+			gap: 8px;
+		}
+
+		.btn {
+			flex: 1;
+			padding: 10px;
+			border: none;
+			border-radius: 4px;
+			font-size: 14px;
+			cursor: pointer;
+			transition: all 0.2s;
+		}
+
+		.btn-primary {
+			background: #e94560;
+			color: white;
+		}
+
+		.btn-primary:hover {
+			background: #d63d56;
+		}
+
+		.btn-primary:disabled {
+			background: #444;
+			cursor: not-allowed;
+		}
+
+		.btn-secondary {
+			background: transparent;
+			color: #888;
+			border: 1px solid #444;
+		}
+
+		.btn-secondary:hover {
+			border-color: #888;
+			color: #eee;
+		}
+
+		#annotation_list {
+			flex: 1;
+			overflow-y: auto;
+			padding: 20px;
+		}
+
+		#annotation_list h3 {
+			font-size: 14px;
+			color: #888;
+			margin: 0 0 12px 0;
+			text-transform: uppercase;
+		}
+
+		.annotation-item {
+			background: #2d2d2d;
+			border: 1px solid #444;
+			border-radius: 6px;
+			padding: 12px;
+			margin-bottom: 10px;
+			cursor: pointer;
+			transition: all 0.2s;
+		}
+
+		.annotation-item:hover {
+			border-color: #e94560;
+		}
+
+		.annotation-item.selected {
+			border-color: #4ecca3;
+			background: rgba(78, 204, 163, 0.1);
+		}
+
+		.annotation-item-text {
+			font-size: 14px;
+			margin-bottom: 8px;
+			word-break: break-word;
+		}
+
+		.annotation-item-pos {
+			font-family: monospace;
+			font-size: 10px;
+			color: #666;
+			margin-bottom: 8px;
+		}
+
+		.annotation-item-actions {
+			display: flex;
+			gap: 8px;
+		}
+
+		.btn-small {
+			padding: 4px 10px;
+			font-size: 12px;
+			border-radius: 4px;
+			border: none;
+			cursor: pointer;
+		}
+
+		.btn-edit {
+			background: #333;
+			color: #aaa;
+		}
+
+		.btn-edit:hover {
+			background: #444;
+			color: #eee;
+		}
+
+		.btn-delete {
+			background: transparent;
+			color: #e94560;
+			border: 1px solid #e94560;
+		}
+
+		.btn-delete:hover {
+			background: #e94560;
+			color: white;
+		}
+
+		.empty-state {
+			text-align: center;
+			padding: 40px 20px;
+			color: #666;
+		}
+
+		.empty-state-icon {
+			font-size: 48px;
+			margin-bottom: 12px;
+		}
+
+		.potree_container {
+			right: 350px !important;
+			width: calc(100% - 350px) !important;
+		}
+	</style>
+</head>
+
+<body>
+	<script src="../libs/jquery/jquery-3.1.1.min.js"></script>
+	<script src="../libs/jquery-ui/jquery-ui.min.js"></script>
+	<script src="../libs/other/BinaryHeap.js"></script>
+	<script src="../libs/tween/tween.min.js"></script>
+	<script src="../libs/d3/d3.js"></script>
+	<script src="../libs/proj4/proj4.js"></script>
+	<script src="../libs/i18next/i18next.js"></script>
+	<script src="../libs/jstree/jstree.js"></script>
+	<script src="../build/potree/potree.js"></script>
+
+	<div class="potree_container" style="position: absolute; height: 100%; left: 0px; top: 0px;">
+		<div id="potree_render_area" style="background-image: url('../build/potree/resources/images/background.jpg');"></div>
+		<div id="potree_sidebar_container"></div>
+	</div>
+
+	<div id="custom_sidebar">
+		<div class="header">
+			<h1>Point Cloud Annotator</h1>
+			<p>Create and manage 3D annotations</p>
+		</div>
+
+		<div class="instructions">
+			<strong>Double-click</strong> on any point in the 3D view to create a new annotation
+		</div>
+
+		<div id="annotation_form">
+			<h3 id="form_title">New Annotation</h3>
+			<div class="form-group">
+				<label>Position</label>
+				<div class="position-info" id="position_info">-</div>
+			</div>
+			<div class="form-group">
+				<label>Annotation Text</label>
+				<textarea id="annotation_text" placeholder="Enter annotation text..." maxlength="300"></textarea>
+				<div class="char-count" id="char_count">0 / 256 bytes</div>
+			</div>
+			<div class="btn-row">
+				<button class="btn btn-primary" id="save_btn" disabled>Save</button>
+				<button class="btn btn-secondary" id="cancel_btn">Cancel</button>
+			</div>
+		</div>
+
+		<div id="annotation_list">
+			<h3>Annotations (<span id="annotation_count">0</span>)</h3>
+			<div id="annotation_list_content">
+				<div class="empty-state">
+					<div class="empty-state-icon">📍</div>
+					<p>No annotations yet</p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script type="module">
+		import * as THREE from "../libs/three.js/build/three.module.js";
+
+		// ============ Configuration ============
+		const API_URL = 'https://89ezdgmal4.execute-api.ap-southeast-2.amazonaws.com';
+
+		// ============ State ============
+		let annotations = [];
+		let selectedPosition = null;
+		let editingId = null;
+		let potreeAnnotations = new Map();
+
+		// ============ DOM Elements ============
+		const annotationForm = document.getElementById('annotation_form');
+		const formTitle = document.getElementById('form_title');
+		const positionInfo = document.getElementById('position_info');
+		const annotationText = document.getElementById('annotation_text');
+		const charCount = document.getElementById('char_count');
+		const saveBtn = document.getElementById('save_btn');
+		const cancelBtn = document.getElementById('cancel_btn');
+		const annotationCount = document.getElementById('annotation_count');
+		const annotationListContent = document.getElementById('annotation_list_content');
+
+		// ============ Initialize Potree Viewer ============
+		window.viewer = new Potree.Viewer(document.getElementById("potree_render_area"));
+		viewer.setEDLEnabled(true);
+		viewer.setFOV(60);
+		viewer.setPointBudget(1_000_000);
+		viewer.setBackground("gradient");
+
+		Potree.loadPointCloud("../pointclouds/lion_takanawa/cloud.js", "lion", function(e) {
+			viewer.scene.addPointCloud(e.pointcloud);
+			let material = e.pointcloud.material;
+			material.size = 1;
+			material.pointSizeType = Potree.PointSizeType.ADAPTIVE;
+			material.shape = Potree.PointShape.CIRCLE;
+			viewer.fitToScreen();
+			loadAnnotations();
+		});
+
+		// ============ Double-click to create annotation ============
+		viewer.renderer.domElement.addEventListener('dblclick', function(event) {
+			event.stopPropagation();
+			event.preventDefault();
+
+			let rect = viewer.renderer.domElement.getBoundingClientRect();
+			let mouse = new THREE.Vector2(event.clientX - rect.left, event.clientY - rect.top);
+
+			let I = Potree.Utils.getMousePointCloudIntersection(
+				mouse, viewer.scene.getActiveCamera(), viewer, viewer.scene.pointclouds, {pickClipped: true}
+			);
+
+			if (I && I.location) {
+				selectedPosition = { x: I.location.x, y: I.location.y, z: I.location.z };
+				editingId = null;
+				showForm(selectedPosition);
+			}
+		}, true);
+
+		// ============ Form Functions ============
+		function showForm(position, existingText = '') {
+			formTitle.textContent = editingId ? 'Edit Annotation' : 'New Annotation';
+			positionInfo.textContent = `X: ${position.x.toFixed(3)}, Y: ${position.y.toFixed(3)}, Z: ${position.z.toFixed(3)}`;
+			annotationText.value = existingText;
+			updateCharCount();
+			annotationForm.classList.add('active');
+			annotationText.focus();
+		}
+
+		function hideForm() {
+			annotationForm.classList.remove('active');
+			selectedPosition = null;
+			editingId = null;
+			annotationText.value = '';
+		}
+
+		function updateCharCount() {
+			const bytes = new Blob([annotationText.value]).size;
+			charCount.textContent = `${bytes} / 256 bytes`;
+			charCount.classList.toggle('warning', bytes > 256);
+			saveBtn.disabled = annotationText.value.trim() === '' || bytes > 256;
+		}
+
+		// ============ Annotation CRUD ============
+		async function saveAnnotation() {
+			const text = annotationText.value.trim();
+			if (!text || !selectedPosition) return;
+
+			if (editingId) {
+				// Update existing
+				await fetch(`${API_URL}/annotations/${editingId}`, {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ position: selectedPosition, text, createdAt: annotations.find(a => a.id === editingId)?.createdAt })
+				});
+			} else {
+				// Create new
+				const response = await fetch(`${API_URL}/annotations`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ position: selectedPosition, text })
+				});
+				await response.json();
+			}
+
+			await loadAnnotations();
+			hideForm();
+		}
+
+		function createPotreeAnnotation(annotation) {
+			const pos = annotation.position;
+			const potreeAnnotation = new Potree.Annotation({
+				position: [pos.x, pos.y, pos.z],
+				title: annotation.text.length > 30 ? annotation.text.substring(0, 30) + '...' : annotation.text,
+				cameraPosition: [pos.x + 2, pos.y + 2, pos.z + 2],
+				cameraTarget: [pos.x, pos.y, pos.z],
+				description: annotation.text
+			});
+
+			viewer.scene.annotations.add(potreeAnnotation);
+			potreeAnnotations.set(annotation.id, potreeAnnotation);
+
+			// Click 3D annotation to select in sidebar
+			potreeAnnotation.domElement.on('click', () => selectAnnotation(annotation.id));
+		}
+
+		window.selectAnnotation = function(id) {
+			const annotation = annotations.find(a => a.id === id);
+			if (!annotation) return;
+
+			// Move camera to annotation
+			const pos = annotation.position;
+			viewer.scene.view.position.set(pos.x + 2, pos.y + 2, pos.z + 2);
+			viewer.scene.view.lookAt(new THREE.Vector3(pos.x, pos.y, pos.z));
+
+			renderAnnotationList(id);
+		}
+
+		window.editAnnotation = function(id) {
+			const annotation = annotations.find(a => a.id === id);
+			if (!annotation) return;
+
+			editingId = id;
+			selectedPosition = annotation.position;
+			showForm(annotation.position, annotation.text);
+		}
+
+		window.deleteAnnotation = async function(id) {
+			if (!confirm('Delete this annotation?')) return;
+
+			await fetch(`${API_URL}/annotations/${id}`, { method: 'DELETE' });
+			await loadAnnotations();
+
+			if (editingId === id) hideForm();
+		}
+
+		// ============ Render List ============
+		function renderAnnotationList(selectedId = null) {
+			annotationCount.textContent = annotations.length;
+
+			if (annotations.length === 0) {
+				annotationListContent.innerHTML = `
+					<div class="empty-state">
+						<div class="empty-state-icon">📍</div>
+						<p>No annotations yet</p>
+					</div>
+				`;
+				return;
+			}
+
+			annotationListContent.innerHTML = annotations.map(a => `
+				<div class="annotation-item ${selectedId === a.id ? 'selected' : ''}" onclick="selectAnnotation('${a.id}')">
+					<div class="annotation-item-text">${escapeHtml(a.text)}</div>
+					<div class="annotation-item-pos">
+						X: ${a.position.x.toFixed(2)}, Y: ${a.position.y.toFixed(2)}, Z: ${a.position.z.toFixed(2)}
+					</div>
+					<div class="annotation-item-actions">
+						<button class="btn-small btn-edit" onclick="event.stopPropagation(); editAnnotation('${a.id}')">Edit</button>
+						<button class="btn-small btn-delete" onclick="event.stopPropagation(); deleteAnnotation('${a.id}')">Delete</button>
+					</div>
+				</div>
+			`).join('');
+		}
+
+		function escapeHtml(text) {
+			const div = document.createElement('div');
+			div.textContent = text;
+			return div.innerHTML;
+		}
+
+		// ============ Load from API ============
+		async function loadAnnotations() {
+			try {
+				const response = await fetch(`${API_URL}/annotations`);
+				const data = await response.json();
+				annotations = data.filter(a => a.position && a.text);
+
+				// Clear and recreate 3D annotations
+				viewer.scene.annotations.children = [];
+				potreeAnnotations.clear();
+				annotations.forEach(a => createPotreeAnnotation(a));
+
+				renderAnnotationList();
+			} catch (error) {
+				console.error('Failed to load annotations:', error);
+			}
+		}
+
+		// ============ Event Listeners ============
+		annotationText.addEventListener('input', updateCharCount);
+		saveBtn.addEventListener('click', saveAnnotation);
+		cancelBtn.addEventListener('click', hideForm);
+	</script>
+</body>
+</html>
